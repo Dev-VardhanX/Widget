@@ -1,0 +1,314 @@
+<html>
+<head>
+<HTA:APPLICATION
+  ID="PlannerWidget"
+  APPLICATIONNAME="30-Day DSA Planner"
+  CAPTION="no"
+  SHOWINTASKBAR="no"
+  SYSMENU="no"
+  BORDER="none"
+  BORDERSTYLE="none"
+  SCROLL="no"
+  SINGLEINSTANCE="yes"
+  CONTEXTMENU="no"
+  SELECTION="no"
+  WINDOWSTATE="normal"
+/>
+<title>DSA Planner</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:#0d0d0d;
+    color:#fff;
+    font-family: 'Consolas', 'Segoe UI', monospace;
+    width:300px;
+    overflow:hidden;
+    border:1px solid #2a2a2a;
+    user-select:none;
+  }
+  #header {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:10px 12px 6px;
+    cursor:move;
+    background:#0d0d0d;
+  }
+  #dayLabel {
+    font-size:10px;
+    font-weight:bold;
+    letter-spacing:2px;
+    color:#fff;
+  }
+  #closeBtn {
+    color:#444;
+    cursor:pointer;
+    font-size:13px;
+    line-height:1;
+  }
+  #closeBtn:hover { color:#fff; }
+  #progressBar {
+    height:1px;
+    background:#1e1e1e;
+    margin:0 12px 10px;
+  }
+  #progressFill {
+    height:1px;
+    background:#fff;
+    width:0%;
+    transition:width 0.3s;
+  }
+  #dateLine {
+    font-size:8px;
+    color:#666;
+    padding:0 12px;
+    letter-spacing:1px;
+    margin-bottom:3px;
+  }
+  #dayTitle {
+    font-size:13px;
+    font-weight:bold;
+    font-family:'Segoe UI', sans-serif;
+    padding:0 12px 10px;
+    color:#fff;
+    line-height:1.3;
+  }
+  .task {
+    background:#141414;
+    margin:0 8px 5px;
+    padding:8px 10px;
+    display:flex;
+    align-items:flex-start;
+    gap:8px;
+    cursor:pointer;
+    border:1px solid #1a1a1a;
+  }
+  .task:hover { background:#1a1a1a; }
+  .task.done { opacity:0.4; }
+  .checkbox {
+    font-size:12px;
+    color:#fff;
+    flex-shrink:0;
+    margin-top:1px;
+  }
+  .task-label {
+    font-size:8px;
+    font-weight:bold;
+    color:#555;
+    letter-spacing:1px;
+    flex-shrink:0;
+    margin-top:2px;
+  }
+  .task.done .task-label { color:#333; }
+  .task-text {
+    font-size:9px;
+    font-family:'Segoe UI', sans-serif;
+    color:#999;
+    line-height:1.4;
+  }
+  .task.done .task-text { text-decoration:line-through; color:#444; }
+  #footer {
+    padding:8px 12px 10px;
+    font-size:8px;
+    color:#333;
+    letter-spacing:1px;
+    cursor:pointer;
+  }
+  #footer:hover { color:#888; }
+  #allDone {
+    padding:14px 12px;
+    font-size:11px;
+    color:#fff;
+    font-family:'Segoe UI',sans-serif;
+    font-weight:bold;
+  }
+  #resetBtn {
+    padding:0 12px 12px;
+    font-size:8px;
+    color:#555;
+    cursor:pointer;
+    text-decoration:underline;
+    letter-spacing:1px;
+  }
+  #resetBtn:hover { color:#fff; }
+</style>
+<script language="VBScript">
+  Dim FSO, stateFile, plannerData
+
+  Sub Window_OnLoad()
+    window.resizeTo 302, 10
+    window.moveTo screen.width - 320, 40
+    Set FSO = CreateObject("Scripting.FileSystemObject")
+    stateFile = "d:\widget\progress_hta.json"
+    LoadData()
+    Render()
+  End Sub
+
+  Function ReadFile(path)
+    If FSO.FileExists(path) Then
+      Dim f : Set f = FSO.OpenTextFile(path, 1)
+      ReadFile = f.ReadAll()
+      f.Close()
+    Else
+      ReadFile = ""
+    End If
+  End Function
+
+  Sub WriteFile(path, content)
+    Dim f : Set f = FSO.CreateTextFile(path, True)
+    f.Write content
+    f.Close()
+  End Sub
+</script>
+<script language="JavaScript">
+// ── Planner Data (30 days) ──────────────────────────────
+var DAYS = [
+  {day:0,date:"Thu 26 Nov",week:"TEST DAY · Today",title:"Widget Test — Today",tasks:[{l:"TEST",t:"Click me to verify the widget works!"},{l:"SETUP",t:"If you can see this, the widget is running correctly."}]},
+  {day:1,date:"Fri 27 Nov",week:"Week 1 · Java & Arrays",title:"Classes and objects",tasks:[{l:"DSA",t:"Two Sum (1), Contains Duplicate (217)"},{l:"Learn",t:"Classes, objects, constructors, encapsulation. Write a Student class + console menu."},{l:"Timer",t:"Open Play Console, note test days done."}]},
+  {day:2,date:"Sat 28 Nov",week:"Week 1 · Java & Arrays",title:"Inheritance and interfaces",tasks:[{l:"DSA",t:"Valid Anagram (242), Best Time to Buy and Sell Stock (121)"},{l:"Learn",t:"Inheritance, overriding, polymorphism, abstract class vs interface."}]},
+  {day:3,date:"Sun 29 Nov",week:"Week 1 · Java & Arrays",title:"Collections",tasks:[{l:"DSA",t:"Valid Palindrome (125), Reverse String (344)"},{l:"Learn",t:"ArrayList, HashMap, HashSet. Write a word-frequency counter."}]},
+  {day:4,date:"Mon 30 Nov",week:"Week 1 · Java & Arrays",title:"Exceptions",tasks:[{l:"DSA",t:"Single Number (136), Missing Number (268)"},{l:"Learn",t:"try/catch, custom exceptions, input validation."}]},
+  {day:5,date:"Tue 1 Dec",week:"Week 1 · Java & Arrays",title:"Build the library manager",tasks:[{l:"DSA",t:"Majority Element (169), Move Zeroes (283)"},{l:"Build 3h",t:"Console library manager (add, search, issue, return)."}]},
+  {day:6,date:"Wed 2 Dec",week:"Week 1 · Java & Arrays",title:"Light review",tasks:[{l:"DSA",t:"Redo 2 hardest problems of the week, no notes."},{l:"Review",t:"Read library manager code and explain each class aloud."}]},
+  {day:7,date:"Thu 3 Dec",week:"Week 1 · Java & Arrays",title:"Streams & checkpoint",tasks:[{l:"DSA",t:"Intersection of Two Arrays (349), Group Anagrams (49)"},{l:"Learn",t:"Lambdas & streams (filter, map, collect). Rewrite 3 loops."},{l:"Check",t:"Redo 3 hardest problems from this week."}]},
+  {day:8,date:"Fri 4 Dec",week:"Week 2 · SQL & Web",title:"Install Postgres, create tables",tasks:[{l:"DSA",t:"Squares of Sorted Array (977), Two Sum II (167)"},{l:"Learn",t:"Install Postgres. Create students, courses, enrollments tables."}]},
+  {day:9,date:"Sat 5 Dec",week:"Week 2 · SQL & Web",title:"Basic queries",tasks:[{l:"DSA",t:"Merge Sorted Array (88), Remove Duplicates (26)"},{l:"Learn",t:"INSERT, SELECT, WHERE, ORDER BY, UPDATE, DELETE. 20 rows, 10 queries."}]},
+  {day:10,date:"Sun 6 Dec",week:"Week 2 · SQL & Web",title:"Foreign keys and joins",tasks:[{l:"DSA",t:"Max Average Subarray I (643), Longest Substring Without Repeating (3)"},{l:"Learn",t:"Foreign keys, inner join, left join. Query students with courses."}]},
+  {day:11,date:"Mon 7 Dec",week:"Week 2 · SQL & Web",title:"Aggregates and indexes",tasks:[{l:"DSA",t:"Min Size Subarray Sum (209), Longest Common Prefix (14)"},{l:"Learn",t:"GROUP BY, COUNT, AVG, HAVING. What is an index?"}]},
+  {day:12,date:"Tue 8 Dec",week:"Week 2 · SQL & Web",title:"HTTP and REST",tasks:[{l:"DSA",t:"Subarray Sum Equals K (560), Product Except Self (238)"},{l:"Learn 3h",t:"HTTP request/response, GET/POST/PUT/DELETE, status codes, JSON."}]},
+  {day:13,date:"Wed 9 Dec",week:"Week 2 · SQL & Web",title:"Light review",tasks:[{l:"DSA",t:"Redo 2 hardest problems of the week."},{l:"Review",t:"Reread SQL notes and HTTP notes."}]},
+  {day:14,date:"Thu 10 Dec",week:"Week 2 · SQL & Web",title:"Week checkpoint",tasks:[{l:"DSA",t:"Isomorphic Strings (205), Ransom Note (383)"},{l:"Check",t:"Write 10 SQL queries from scratch (2 joins + 1 GROUP BY)."}]},
+  {day:15,date:"Fri 11 Dec",week:"Week 3 · Spring Boot",title:"Create & run Spring Boot",tasks:[{l:"DSA",t:"Valid Parentheses (20), Min Stack (155)"},{l:"Learn",t:"Generate project at start.spring.io. Run & study folder structure."}]},
+  {day:16,date:"Sat 12 Dec",week:"Week 3 · Spring Boot",title:"Your first controller",tasks:[{l:"DSA",t:"Queue using Stacks (232), Daily Temperatures (739)"},{l:"Learn",t:"@RestController, @GetMapping, path vars. Test in browser & Postman."}]},
+  {day:17,date:"Sun 13 Dec",week:"Week 3 · Spring Boot",title:"POST and JSON",tasks:[{l:"DSA",t:"Reverse Linked List (206), Middle of Linked List (876)"},{l:"Learn",t:"@RequestBody, DTOs, ResponseEntity & status codes."}]},
+  {day:18,date:"Mon 14 Dec",week:"Week 3 · Spring Boot",title:"Service layer",tasks:[{l:"DSA",t:"Merge Two Sorted Lists (21), Linked List Cycle (141)"},{l:"Learn",t:"Move logic into @Service, constructor injection, understand beans."}]},
+  {day:19,date:"Tue 15 Dec",week:"Week 3 · Spring Boot",title:"Build the Tasks API",tasks:[{l:"DSA",t:"Palindrome Linked List (234), Remove Nth Node (19)"},{l:"Build 3h",t:"In-memory Tasks API (get all, get by id, create, delete) with 404s."}]},
+  {day:20,date:"Wed 16 Dec",week:"Week 3 · Spring Boot",title:"Light review",tasks:[{l:"DSA",t:"Redo 2 hardest problems of the week."},{l:"Review",t:"Read Tasks API and list any line you cannot explain."}]},
+  {day:21,date:"Thu 17 Dec",week:"Week 3 · Spring Boot",title:"Week checkpoint",tasks:[{l:"DSA",t:"Remove Dups from Sorted List (83), Intersection of Linked Lists (160)"},{l:"Check",t:"Delete one endpoint and rewrite from memory."}]},
+  {day:22,date:"Fri 18 Dec",week:"Week 4 · Postgres & CRUD",title:"Connect to Postgres",tasks:[{l:"DSA",t:"Binary Search (704), Search Insert Position (35)"},{l:"Learn",t:"JPA @Entity, @Id, @GeneratedValue. Configure application.properties."}]},
+  {day:23,date:"Sat 19 Dec",week:"Week 4 · Postgres & CRUD",title:"Repositories",tasks:[{l:"DSA",t:"First Bad Version (278), Sqrt(x) (69)"},{l:"Learn",t:"JpaRepository (save, findAll, findById). Connect to your service."}]},
+  {day:24,date:"Sun 20 Dec",week:"Week 4 · Postgres & CRUD",title:"Full CRUD",tasks:[{l:"DSA",t:"Find Minimum in Rotated Array (153), Search in Rotated Array (33)"},{l:"Learn",t:"Create, read all/one, update (PUT), delete — with right status codes."}]},
+  {day:25,date:"Mon 21 Dec",week:"Week 4 · Postgres & CRUD",title:"Validation & error handling",tasks:[{l:"DSA",t:"Fibonacci Number (509), Climbing Stairs (70)"},{l:"Learn",t:"@NotBlank, @Size, @RestControllerAdvice global exception handler."}]},
+  {day:26,date:"Tue 22 Dec",week:"Week 4 · Postgres & CRUD",title:"Extend the API",tasks:[{l:"DSA",t:"Power of Two (231), Pow(x,n) (50)"},{l:"Build 3h",t:"Search notes by title OR add Category one-to-many. Test in Postman."}]},
+  {day:27,date:"Wed 23 Dec",week:"Week 4 · Postgres & CRUD",title:"Light review",tasks:[{l:"DSA",t:"Redo 2 hardest problems of the week."},{l:"Review",t:"Draft your README: what the API does, how to run, endpoint list."}]},
+  {day:28,date:"Thu 24 Dec",week:"Week 4 · Postgres & CRUD",title:"Push to GitHub",tasks:[{l:"DSA",t:"Max Depth of Binary Tree (104), Invert Binary Tree (226)"},{l:"Check",t:"Push to GitHub with README. Clone to new folder and verify it runs."}]},
+  {day:29,date:"Fri 25 Dec",week:"Days 29-30 · Final",title:"Explain your code",tasks:[{l:"DSA",t:"Redo 2 problems you failed earlier."},{l:"Review",t:"Read notes API top to bottom and explain every file aloud."}]},
+  {day:30,date:"Sat 26 Dec",week:"Days 29-30 · Final",title:"Count and plan",tasks:[{l:"DSA",t:"One problem of your choice, no hints."},{l:"Review",t:"Count solved problems, list 3 weakest topics, plan Month 2."}]}
+];
+
+// ── State ───────────────────────────────────────────────
+var state = {completed:[], tasks:{}};
+
+function loadState() {
+  var raw = ReadFile(stateFile);
+  if (raw) { try { state = eval('('+raw+')'); } catch(e){} }
+}
+
+function saveState() {
+  var json = '{"completed":[' + state.completed.join(',') + '],"tasks":{';
+  var parts = [];
+  for (var k in state.tasks) {
+    parts.push('"'+k+'":['+state.tasks[k].join(',')+']');
+  }
+  json += parts.join(',') + '}}';
+  WriteFile(stateFile, json);
+}
+
+// ── Helpers ─────────────────────────────────────────────
+function todayIdx() {
+  var done = {};
+  for (var i=0;i<state.completed.length;i++) done[state.completed[i]]=1;
+  for (var i=0;i<DAYS.length;i++) {
+    if (!done[DAYS[i].day]) return i;
+  }
+  return null;
+}
+
+// ── Drag ────────────────────────────────────────────────
+var dragStartX, dragStartY;
+function dragStart(e) { dragStartX=e.screenX-window.screenLeft; dragStartY=e.screenY-window.screenTop; }
+function dragMove(e) {
+  if (e.button===1||e.buttons===1) {
+    window.moveTo(e.screenX-dragStartX, e.screenY-dragStartY);
+  }
+}
+
+// ── Toggle task ─────────────────────────────────────────
+function toggleTask(dayNum, taskIdx) {
+  var key = String(dayNum);
+  if (!state.tasks[key]) state.tasks[key] = [];
+  var arr = state.tasks[key];
+  var pos = arr.indexOf(taskIdx);
+  if (pos >= 0) arr.splice(pos,1);
+  else arr.push(taskIdx);
+  // check if all done
+  var day = null;
+  for (var i=0;i<DAYS.length;i++) { if (DAYS[i].day===dayNum){day=DAYS[i];break;} }
+  if (arr.length === day.tasks.length) {
+    if (state.completed.indexOf(dayNum)<0) state.completed.push(dayNum);
+  } else {
+    var ci = state.completed.indexOf(dayNum);
+    if (ci>=0) state.completed.splice(ci,1);
+  }
+  saveState();
+  Render();
+}
+
+function resetAll() {
+  state = {completed:[], tasks:{}};
+  saveState(); Render();
+}
+
+// ── Render ──────────────────────────────────────────────
+function LoadData() { loadState(); }
+
+function Render() {
+  var idx = todayIdx();
+  var done = state.completed.length;
+  var pct = Math.round((done/30)*100);
+
+  var html = '<div id="header" onmousedown="dragStart(event)" onmousemove="dragMove(event)">';
+  html += '<span id="dayLabel">';
+  if (idx===null) html += 'COMPLETE ✓';
+  else html += 'DAY ' + (DAYS[idx].day<10?'0':'') + DAYS[idx].day + ' / 30';
+  html += '</span>';
+  html += '<span id="closeBtn" onclick="window.close()">✕</span></div>';
+
+  html += '<div id="progressBar"><div id="progressFill" style="width:'+pct+'%"></div></div>';
+
+  if (idx===null) {
+    html += '<div id="allDone">🎉 All 30 days completed!</div>';
+    html += '<div id="resetBtn" onclick="resetAll()">↺ RESET PLANNER</div>';
+  } else {
+    var day = DAYS[idx];
+    html += '<div id="dateLine">' + day.date.toUpperCase() + '&nbsp;&nbsp;·&nbsp;&nbsp;' + day.week.toUpperCase() + '</div>';
+    html += '<div id="dayTitle">' + day.title + '</div>';
+
+    var checked = state.tasks[String(day.day)] || [];
+    for (var i=0;i<day.tasks.length;i++) {
+      var t = day.tasks[i];
+      var isDone = checked.indexOf(i)>=0;
+      var cls = isDone ? 'task done' : 'task';
+      var box = isDone ? '▪' : '▫';
+      html += '<div class="'+cls+'" onclick="toggleTask('+day.day+','+i+')">';
+      html += '<span class="checkbox">'+box+'</span>';
+      html += '<span class="task-label">'+t.l+'</span>';
+      html += '<span class="task-text">'+t.t+'</span>';
+      html += '</div>';
+    }
+  }
+
+  html += '<div id="footer" onclick="window.moveTo(screen.width-320,40)">⌖ SNAP TO CORNER</div>';
+  document.body.innerHTML = html;
+
+  // Auto-resize height
+  window.setTimeout(function(){
+    var h = document.body.scrollHeight + 2;
+    window.resizeTo(302, h);
+  }, 50);
+}
+</script>
+</head>
+<body onload="LoadData(); Render();">
+</body>
+</html>
